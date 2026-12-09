@@ -26,20 +26,29 @@ Jeroen Vorsselman @ 2024
 ---
 ## About
 ``` 
-string xmlDocPath =  Path.Combine(Environment.CurrentDirectory, "Sushi.tests.xml");
+// The MSBuild XML documentation file of the assembly with the models (optional, adds JSDoc comments).
+string xmlDocPath = Path.Combine(Environment.CurrentDirectory, "Sushi.TestModels.xml");
 
-// Specify the types to convert using a Type[] or Assembly.ExportedTypes.
+// Specify the types to convert using a Type[] or an Assembly (its exported types).
 Assembly assembly = typeof(PersonViewModel).Assembly;
 SushiConverter converter = new SushiConverter(assembly).UseDocumentation(xmlDocPath);
 
 // Specify the script language and convert by invoking ToString().
-ConverterOptions options = new ConverterOptions(excludeComments: true);
-string result = converter.TypeScript(options).ToString();
+var config = new DefaultConverterConfig { Indent = "  " };
+string result = converter.TypeScript(config).ToString();
 ```
 
 Create a new `SushiConverter` instance with the given `Assembly` or `Type[]` that contain the types you want to convert.  
-These classes must be decorated with the `ConvertToScriptAttribute` or inherit the `IScriptModel` interface. Classes can be excluded using the `IgnoreForScriptAttribute`.
+These classes (or structs) must be decorated with the `ConvertToScriptAttribute` or inherit the `IScriptModel` interface. Classes, properties and fields can be excluded using the `IgnoreForScriptAttribute`.
 The converter contains a collection of type- and enum-descriptors. These are used to generate script models.  
+
+**Conversion rules**
+- Enums are converted when they are marked with `ConvertToScriptAttribute` or used by one of the converted models.
+- Members of base classes that are not converted themselves are merged into the derived model; converted base classes are included automatically and generate `extends` (including generic arguments, e.g. `extends Base<number>`).
+- Default values are read from a new instance. Defaults that are generated at runtime, such as `Guid.NewGuid()` or `DateTime.Now`, are written as the type's default value (an empty Guid, or the current date for dates) so the output is deterministic.
+- Two converted types with the same name throw an `InvalidOperationException`, as they would collide in the output.
+- Types without a script equivalent become `any`; set `DefaultConverterConfig.Strict = true` to throw instead.
+- Customize the output by overriding `DefaultTypeMap` / `DefaultValueMap` and assigning them to the config.
 
 
 ## Helpers
@@ -92,10 +101,10 @@ public sealed class TypeModel : ViewModel
 ```
 ### Typescript class
 
-```
+```typescript
 /**
  * Simple model to verify complex types.
- * Sushi.Tests.Models.TypeModel
+ * Sushi.TestModels.TypeModel
  * @extends ViewModel
  */
 export class TypeModel extends ViewModel {
@@ -116,13 +125,13 @@ export class TypeModel extends ViewModel {
      * .
      * @type (string)
      */
-    override guid: string = "f64db319-ebb2-4b6d-89f4-18abbb2604e7";
+    override guid: string = "00000000-0000-0000-0000-000000000000";
 
     /**
      * A DateTime instance.
-     * @type (Date | string | null)
+     * @type (string)
      */
-    date!: Date | string | null;
+    date: string = (new Date()).toISOString();
     student: StudentViewModel = new StudentViewModel();
     students: Array<StudentViewModel> = [];
     studentPerClass: { [key: string]: Array<StudentViewModel> } = {};
@@ -131,7 +140,7 @@ export class TypeModel extends ViewModel {
      * A readonly string.
      * @type (string)
      */
-    static readonly readonlyString: string = "readonly";
+    readonly readonlyString: string = "readonly";
 
     constructor(value: Partial<TypeModel> = {}) {
         super(value);

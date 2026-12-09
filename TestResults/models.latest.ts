@@ -6,11 +6,22 @@ export enum Gender {
 }
 
 /**
+ * Another Generic class with a constraint.
  * Sushi.TestModels.ConstrainedGeneric`1
  * @template {any} T
  */
 export class ConstrainedGeneric<T> {
+
+    /**
+     * The generic value.
+     * @type (T)
+     */
     data!: T;
+
+    /**
+     * Another field.
+     * @type (string | null)
+     */
     name: string | null = null;
 
     constructor(value: Partial<ConstrainedGeneric<T>> = {}) {
@@ -29,7 +40,7 @@ export class ConstValues {
      * A Static value.
      * @type (string)
      */
-    static readonly static: string = "Static";
+    static static: string = "Static";
 
     /**
      * The First value.
@@ -46,13 +57,29 @@ export class ConstValues {
 }
 
 /**
+ * Another Generic class for a collection and a total amount of available entries.
  * Sushi.TestModels.GenericComplexStandalone`2
  * @template {any} TFirst
  * @template {any} TSecond
  */
 export class GenericComplexStandalone<TFirst, TSecond> {
+
+    /**
+     * The first list of values.
+     * @type (Array<TFirst>)
+     */
     first: Array<TFirst> = [];
+
+    /**
+     * The second list of values.
+     * @type (Array<TSecond>)
+     */
     second: Array<TSecond> = [];
+
+    /**
+     * The total amount of available entries.
+     * @type (number)
+     */
     totalAmount!: number;
 
     constructor(value: Partial<GenericComplexStandalone<TFirst, TSecond>> = {}) {
@@ -63,11 +90,22 @@ export class GenericComplexStandalone<TFirst, TSecond> {
 }
 
 /**
+ * A Generic class for a collection and a total amount of available entries.
  * Sushi.TestModels.GenericStandalone`1
  * @template {any} TEntry
  */
 export class GenericStandalone<TEntry> {
+
+    /**
+     * The list of values.
+     * @type (Array<TEntry>)
+     */
     values: Array<TEntry> = [];
+
+    /**
+     * The total amount of available entries.
+     * @type (number)
+     */
     totalAmount!: number;
 
     constructor(value: Partial<GenericStandalone<TEntry>> = {}) {
@@ -158,28 +196,29 @@ export class InheritedViewModel extends BaseViewModel {
 export class NullablePropertiesViewModel extends ViewModel {
 
     /**
-     * Nullable string w get/set.
-     * @type (string | null)
-     */
-    value2: string | null = null;
-
-    /**
      * An overridden, nullable Guid identifier.
      * @type (string)
      */
     override guid: string = "00000000-0000-0000-0000-000000000000";
 
     /**
+     * Nullable string w get/set.
+     * @type (string | null)
+     */
+    value2: string | null = null;
+
+    /**
      * Nullable string.
      * @type (string | null)
      */
-    static value: string | null = null;
+    value: string | null = null;
 
     constructor(value: Partial<NullablePropertiesViewModel> = {}) {
         super(value);
 
-        if (value.value2 !== undefined) this.value2 = value.value2;
         if (value.guid !== undefined) this.guid = value.guid;
+        if (value.value2 !== undefined) this.value2 = value.value2;
+        if (value.value !== undefined) this.value = value.value;
     }
 }
 
@@ -194,7 +233,7 @@ export class PersonViewModel extends ViewModel {
      * The Identifier that this Model refers to.
      * @type (string)
      */
-    identifier: string = "a6d5a62e-106c-4cb9-820a-2e0b4eb16934";
+    identifier: string = "00000000-0000-0000-0000-000000000000";
 
     /**
      * The Name of the person.
@@ -304,7 +343,7 @@ export class SchoolViewModel extends ViewModel {
      * The school student aren't doing too great ...
      * @type (number)
      */
-    averageGrade: number = 2.6666666666666;
+    averageGrade: number = 2.6666666666666666666666666667;
 
     /**
      * The Students of this SchoolViewModel.
@@ -352,7 +391,7 @@ export class TypeModel extends ViewModel {
      * .
      * @type (string)
      */
-    override guid: string = "b02d4f78-2fd5-4536-86a1-19119a3139f8";
+    override guid: string = "00000000-0000-0000-0000-000000000000";
 
     /**
      * A DateTime instance.
@@ -367,7 +406,7 @@ export class TypeModel extends ViewModel {
      * A readonly string.
      * @type (string)
      */
-    static readonly readonlyString: string = "readonly";
+    readonly readonlyString: string = "readonly";
 
     constructor(value: Partial<TypeModel> = {}) {
         super(value);

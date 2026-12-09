@@ -25,31 +25,30 @@ internal static class DescriptorExtensions
         var tree = new HashSet<ClassDescriptor>();
         foreach (var cd in flat)
         {
-            var current = cd;
-            if (current.Type.BaseType == typeof(object))
+            if (cd.ParentType == null)
             {
-                tree.Add(current);
+                tree.Add(cd);
                 continue;
             }
 
-            if (!dict.TryGetValue(current.Type.BaseType, out var fromList))
-                throw new InvalidOperationException(
-                    $"Base type {current.Type.BaseType} for {current.Type} is missing.");
+            // A closed generic base (Base<int>) is described by its definition (Base<T>).
+            var parentKey = cd.ParentType.GetModelType();
+            if (!dict.TryGetValue(parentKey, out var parent))
+                throw new InvalidOperationException($"Base type {cd.ParentType} for {cd.Type} is missing.");
 
-            while (fromList != null)
-            {
-                current.Parent = fromList;
-                fromList.Children.Add(current);
-
-                current = fromList;
-                if (current.Type.BaseType == typeof(object))
-                    break;
-
-                fromList = dict[current.Type.BaseType];
-            }
+            cd.Parent = parent;
+            parent.Children.Add(cd);
         }
 
         return tree;
+    }
+
+    /// <summary>
+    ///     The type that describes the model: the generic definition for a closed generic type.
+    /// </summary>
+    internal static Type GetModelType(this Type type)
+    {
+        return type is { IsGenericType: true, IsGenericTypeDefinition: false } ? type.GetGenericTypeDefinition() : type;
     }
 
     internal static bool HasParameterizedSuperConstructor(this ClassDescriptor tree)

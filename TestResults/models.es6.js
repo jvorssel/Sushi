@@ -1,9 +1,18 @@
 /**
+ * Another Generic class with a constraint.
  * Sushi.TestModels.ConstrainedGeneric`1
  * @template {any} T
  */
 export class ConstrainedGeneric {
+
+    /**
+     * The generic value.
+     */
     Data;
+
+    /**
+     * Another field.
+     */
     Name;
 
     constructor(value) {
@@ -14,7 +23,7 @@ export class ConstrainedGeneric {
         this.name = value.name;
     }
     static mapFrom(obj) {
-        return Object.assign(new {model.Name}(), obj);
+        return Object.assign(new ConstrainedGeneric(), obj);
     }
 }
 
@@ -48,18 +57,31 @@ export class ConstValues {
         this.last = value.last;
     }
     static mapFrom(obj) {
-        return Object.assign(new {model.Name}(), obj);
+        return Object.assign(new ConstValues(), obj);
     }
 }
 
 /**
+ * Another Generic class for a collection and a total amount of available entries.
  * Sushi.TestModels.GenericComplexStandalone`2
  * @template {any} TFirst
  * @template {any} TSecond
  */
 export class GenericComplexStandalone {
+
+    /**
+     * The first list of values.
+     */
     First;
+
+    /**
+     * The second list of values.
+     */
     Second;
+
+    /**
+     * The total amount of available entries.
+     */
     TotalAmount;
 
     constructor(value) {
@@ -71,16 +93,25 @@ export class GenericComplexStandalone {
         this.totalAmount = value.totalAmount;
     }
     static mapFrom(obj) {
-        return Object.assign(new {model.Name}(), obj);
+        return Object.assign(new GenericComplexStandalone(), obj);
     }
 }
 
 /**
+ * A Generic class for a collection and a total amount of available entries.
  * Sushi.TestModels.GenericStandalone`1
  * @template {any} TEntry
  */
 export class GenericStandalone {
+
+    /**
+     * The list of values.
+     */
     Values;
+
+    /**
+     * The total amount of available entries.
+     */
     TotalAmount;
 
     constructor(value) {
@@ -91,7 +122,7 @@ export class GenericStandalone {
         this.totalAmount = value.totalAmount;
     }
     static mapFrom(obj) {
-        return Object.assign(new {model.Name}(), obj);
+        return Object.assign(new GenericStandalone(), obj);
     }
 }
 
@@ -107,7 +138,7 @@ export class ScriptModel {
 
     }
     static mapFrom(obj) {
-        return Object.assign(new {model.Name}(), obj);
+        return Object.assign(new ScriptModel(), obj);
     }
 }
 
@@ -138,7 +169,7 @@ export class ViewModel extends ScriptModel {
         this.createdOn = value.createdOn;
     }
     static mapFrom(obj) {
-        return Object.assign(new {model.Name}(), obj);
+        return Object.assign(new ViewModel(), obj);
     }
 }
 
@@ -162,7 +193,7 @@ export class BaseViewModel extends ViewModel {
         this.base = value.base;
     }
     static mapFrom(obj) {
-        return Object.assign(new {model.Name}(), obj);
+        return Object.assign(new BaseViewModel(), obj);
     }
 }
 
@@ -188,7 +219,7 @@ export class InheritedViewModel extends BaseViewModel {
         this.addition = value.addition;
     }
     static mapFrom(obj) {
-        return Object.assign(new {model.Name}(), obj);
+        return Object.assign(new InheritedViewModel(), obj);
     }
 }
 
@@ -200,14 +231,14 @@ export class InheritedViewModel extends BaseViewModel {
 export class NullablePropertiesViewModel extends ViewModel {
 
     /**
-     * Nullable string w get/set.
-     */
-    Value2;
-
-    /**
      * An overridden, nullable Guid identifier.
      */
     Guid;
+
+    /**
+     * Nullable string w get/set.
+     */
+    Value2;
 
     /**
      * Nullable string.
@@ -220,12 +251,12 @@ export class NullablePropertiesViewModel extends ViewModel {
         if (!(value instanceof Object))
             return;
 
-        this.value2 = value.value2;
         this.guid = value.guid;
+        this.value2 = value.value2;
         this.value = value.value;
     }
     static mapFrom(obj) {
-        return Object.assign(new {model.Name}(), obj);
+        return Object.assign(new NullablePropertiesViewModel(), obj);
     }
 }
 
@@ -268,7 +299,7 @@ export class PersonViewModel extends ViewModel {
         this.gender = value.gender;
     }
     static mapFrom(obj) {
-        return Object.assign(new {model.Name}(), obj);
+        return Object.assign(new PersonViewModel(), obj);
     }
 }
 
@@ -299,7 +330,7 @@ export class StudentViewModel extends PersonViewModel {
         this.school = value.school;
     }
     static mapFrom(obj) {
-        return Object.assign(new {model.Name}(), obj);
+        return Object.assign(new StudentViewModel(), obj);
     }
 }
 
@@ -374,7 +405,7 @@ export class SchoolViewModel extends ViewModel {
         this.timmy = value.timmy;
     }
     static mapFrom(obj) {
-        return Object.assign(new {model.Name}(), obj);
+        return Object.assign(new SchoolViewModel(), obj);
     }
 }
 
@@ -429,7 +460,7 @@ export class TypeModel extends ViewModel {
         this.readonlyString = value.readonlyString;
     }
     static mapFrom(obj) {
-        return Object.assign(new {model.Name}(), obj);
+        return Object.assign(new TypeModel(), obj);
     }
 }
 

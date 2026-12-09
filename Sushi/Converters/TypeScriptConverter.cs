@@ -1,4 +1,5 @@
-﻿using System.Text;
+﻿using System.Globalization;
+using System.Text;
 using Sushi.Descriptors;
 using Sushi.Documentation;
 using Sushi.Extensions;
@@ -55,41 +56,48 @@ public sealed class TypeScriptConverter : ModelConverter
 
     public string ResolveScriptType(Type type, string prefix = "", bool isNullable = false)
     {
-        // Check if any of the available models have the same name and should be used.
-        var baseType = type.IsGenericType ? type.GetGenericTypeDefinition() : type;
-        var genericTypeArgs = type.IsGenericType
-            ? GetGenericTypeArguments(type, prefix, isNullable).ToList()
-            : new List<string>();
-
-        var genericArguments = string.Join(", ", genericTypeArgs);
         if (type.IsGenericParameter)
             return type.Name;
 
+        // Nullable<T> is resolved as T | null, e.g. an enum? becomes "Gender | number | null".
+        var nullableUnderlyingType = Nullable.GetUnderlyingType(type);
+        if (nullableUnderlyingType != null)
+        {
+            type = nullableUnderlyingType;
+            isNullable = true;
+        }
+
         string typeName;
         var inheritsNullable = false;
-        var actualType = type.GetBaseType(deep: false)!;
-        var isDictionaryType = type.IsDictionary();
-        var enumModel = EnumModels.SingleOrDefault(x => x.Name == actualType.Name);
+        var baseType = type.IsGenericType ? type.GetGenericTypeDefinition() : type;
         var classModel = Models.SingleOrDefault(x => x.Type == baseType);
+        var dictionaryTypes = type.GetDictionaryTypes();
 
         if (classModel != null)
         {
+            var genericArguments = type.IsGenericType
+                ? string.Join(", ", GetGenericTypeArguments(type, prefix, false))
+                : string.Empty;
             typeName = prefix + Config.TypeMap.GetClassType(classModel, genericArguments);
             inheritsNullable = true;
         }
-        else if (type.IsArrayType() && !isDictionaryType)
+        else if (dictionaryTypes != null)
         {
-            var arrayTypeArguments = type.IsGenericType
-                ? genericArguments
-                : ResolveScriptType(actualType, prefix, isNullable);
-            typeName = Config.TypeMap.GetArrayType(arrayTypeArguments);
+            // Object keys are always strings in JSON, so enum, Guid and date keys are typed as string.
+            var keyType = Nullable.GetUnderlyingType(dictionaryTypes[0]) ?? dictionaryTypes[0];
+            var keyScriptType = keyType.IsEnum || keyType.IsStringType() || keyType.IsDateType()
+                ? "string"
+                : ResolveScriptType(keyType, prefix);
+            var valueScriptType = ResolveScriptType(dictionaryTypes[1], prefix);
+            typeName = Config.TypeMap.GetDictionaryType(new List<string> { keyScriptType, valueScriptType });
+        }
+        else if (type.IsArrayType())
+        {
+            var elementScriptType = ResolveScriptType(type.GetEnumerableElementType(), prefix);
+            typeName = Config.TypeMap.GetArrayType(elementScriptType);
             inheritsNullable = true;
         }
-        else if (isDictionaryType && genericTypeArgs.Count == 2)
-        {
-            typeName = Config.TypeMap.GetDictionaryType(genericTypeArgs);
-        }
-        else if (type.IsEnum && enumModel != null)
+        else if (type.IsEnum && EnumModels.SingleOrDefault(x => x.Type == type) is { } enumModel)
         {
             typeName = Config.TypeMap.GetEnumType(enumModel);
         }
@@ -99,7 +107,12 @@ public sealed class TypeScriptConverter : ModelConverter
         }
         else
         {
+            var actualType = type.GetBaseType(deep: false)!;
             typeName = Config.TypeMap.GetSimpleType(actualType);
+            if (Config.Strict && typeName == "any" && actualType != typeof(object))
+                throw new InvalidOperationException(
+                    $"No script type available for {type.FullName ?? type.Name}; mark it with " +
+                    $"[ConvertToScript], include it in the converter or disable {nameof(IConverterConfig.Strict)}.");
         }
 
         return typeName + (isNullable && !inheritsNullable ? " | null" : string.Empty);
@@ -146,7 +159,7 @@ public sealed class TypeScriptConverter : ModelConverter
         if (!type.IsGenericType)
             throw new ArgumentException("Expected given type to be generic.");
 
-        var genericTypeArgs = type.GenericTypeArguments
+        var genericTypeArgs = type.GetGenericArguments()
             .Select(x => x.IsGenericParameter ? x.Name : ResolveScriptType(x, prefix, isNullable));
         return genericTypeArgs;
     }
@@ -176,10 +189,10 @@ public sealed class TypeScriptConverter : ModelConverter
             builder.AppendLine();
         }
 
-        // Skip properties without a setter.
+        // Skip properties without a setter and static members.
         var properties = model.Properties
             .Select(x => x.Value)
-            .Where(x => !x.Readonly)
+            .Where(x => x is { Readonly: false, IsStatic: false })
             .ToList();
 
         foreach (var name in properties.Select(prop => ApplyCasingStyle(prop.Name)))
@@ -202,16 +215,9 @@ public sealed class TypeScriptConverter : ModelConverter
     {
         var builder = new StringBuilder();
         builder.AppendLine($"export enum {descriptor.Name} {{");
-        var lastKey = descriptor.Values.Last().Key;
-        foreach (var kvp in descriptor.Values)
-        {
-            var value = $"{Config.Indent}{kvp.Key} = {kvp.Value}";
-            if (lastKey != kvp.Key)
-                value += ",";
-
-            builder.AppendLine(value);
-        }
-
+        var members = descriptor.Values.Select(kvp =>
+            $"{Config.Indent}{kvp.Key} = {kvp.Value.ToString(CultureInfo.InvariantCulture)}");
+        builder.AppendLine(string.Join("," + Environment.NewLine, members));
         builder.AppendLine("}");
 
         return builder.ToString();
@@ -221,7 +227,10 @@ public sealed class TypeScriptConverter : ModelConverter
     {
         var className = FormatClassName(model);
         var properties = model.GetProperties().ToList();
-        var parentClass = model.Parent == null ? string.Empty : $" extends {model.Parent.Name}";
+        // Resolve the parent from the closed base type, e.g. "extends Base<number>" for a class deriving Base<int>.
+        var parentClass = model.Parent == null
+            ? string.Empty
+            : $" extends {(model.ParentType != null ? ResolveScriptType(model.ParentType) : model.Parent.Name)}";
 
         var builder = new StringBuilder();
         builder.AppendJsDoc(XmlDocument, model);

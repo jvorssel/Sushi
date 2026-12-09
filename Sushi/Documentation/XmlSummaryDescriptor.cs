@@ -124,7 +124,6 @@ public sealed class XmlSummaryDescriptor
         if (ReferenceEquals(null, type))
             return false;
 
-        return string.Equals(Name, type.Name) && string.Equals(Namespace, type.Namespace) &&
-               string.Equals(RawName, type.FullName) && FieldType == ReferenceType.Type;
+        return FieldType == ReferenceType.Type && string.Equals(RawName, type.ToXmlDocTypeName());
     }
 }

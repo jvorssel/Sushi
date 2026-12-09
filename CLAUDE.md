@@ -1,0 +1,2 @@
+- Target .NET Standard 2.0 for the `Sushi` library project.
+- Use the generated MS build XML documentation file when calling `UseDocumentation`.

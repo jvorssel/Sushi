@@ -14,30 +14,32 @@ internal static class ReflectionExtensions
     /// </summary>
     internal static object? CreateInstance(this Type type)
     {
-        if (type.IsInterface || type.IsAbstract || type.IsGenericTypeDefinition)
+        if (type.IsInterface || type.IsAbstract || type.ContainsGenericParameters)
             return null;
 
         try
         {
+            // Structs always have an implicit parameterless constructor.
             var emptyCtor = type.GetConstructor(Type.EmptyTypes);
-            if (emptyCtor != null)
+            if (emptyCtor != null || type.IsValueType)
                 return Activator.CreateInstance(type);
-
-            var constructors = type.GetConstructors();
-            foreach (var ctor in constructors)
-            {
-                var parameters = ctor.GetParameters();
-                var arguments = parameters.Select(x => GetDefault(x.ParameterType)).ToArray();
-                return ctor.Invoke(arguments);
-            }
         }
         catch
         {
-#if DEBUG
-            throw;
-#endif
             return null;
         }
+
+        // Try every public constructor with default arguments until one succeeds.
+        foreach (var ctor in type.GetConstructors())
+            try
+            {
+                var arguments = ctor.GetParameters().Select(x => GetDefault(x.ParameterType)).ToArray();
+                return ctor.Invoke(arguments);
+            }
+            catch
+            {
+                // Try the next constructor.
+            }
 
         return null;
     }
@@ -77,24 +79,38 @@ internal static class ReflectionExtensions
     }
 
     /// <summary>
-    ///     Get the <see cref="Type" /> and default <see cref="object" /> value
-    ///     for the available Properties in the given <typeparamref name="T" /> <paramref name="this" />.
+    ///     Read the value of the given <paramref name="property" /> or field from the <paramref name="instance" />,
+    ///     returns <c>null</c> when there is no instance or the getter throws.
     /// </summary>
-    internal static IEnumerable<KeyValuePair<PropertyInfo, object?>> GetPropertiesWithStaticValue<T>(this T @this)
+    internal static object? TryGetValue(this MemberInfo member, object? instance)
     {
-        if (@this == null)
-            yield break;
-
-        var classType = (typeof(T) == typeof(Type) ? @this as Type : typeof(T)) ?? typeof(T);
-        var properties = classType.GetProperties(BindingFlags.Public | BindingFlags.Instance)
-            .Where(x => x.DeclaringType == classType);
-
-        var instance = classType.CreateInstance();
-        foreach (var prp in properties)
+        try
         {
-            var defaultValue = instance != null && prp.CanWrite ? prp.GetValue(instance) : null;
-            yield return new KeyValuePair<PropertyInfo, object?>(prp, defaultValue);
+            return member switch
+            {
+                FieldInfo { IsStatic: true } field => field.GetValue(null),
+                FieldInfo field when instance != null => field.GetValue(instance),
+                PropertyInfo property when instance != null => property.GetValue(instance),
+                _ => null
+            };
         }
+        catch
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
+    ///     Value-type defaults that differ between two fresh instances (e.g. <see cref="Guid.NewGuid" /> or
+    ///     <see cref="DateTime.Now" />) are generated at runtime; replace them with the type's default value
+    ///     so the generated script is deterministic.
+    /// </summary>
+    internal static object? NormalizeRuntimeDefault(object? value, object? controlValue)
+    {
+        if (value == null || Equals(value, controlValue) || !value.GetType().IsValueType)
+            return value;
+
+        return Activator.CreateInstance(value.GetType());
     }
 
     /// <summary>
@@ -156,11 +172,68 @@ internal static class ReflectionExtensions
     /// </summary>
     internal static bool IsDictionary(this Type type)
     {
-        if (!type.IsGenericType)
-            return false;
+        return type.GetDictionaryTypes() != null;
+    }
 
-        var genericType = type.GetGenericTypeDefinition();
-        return genericType == typeof(Dictionary<,>) || genericType == typeof(IDictionary<,>);
+    /// <summary>
+    ///     Get the key and value <see cref="Type" /> when the given <paramref name="type" /> is, or implements,
+    ///     <see cref="IDictionary{TKey,TValue}" /> or <see cref="IReadOnlyDictionary{TKey,TValue}" />.
+    /// </summary>
+    internal static Type[]? GetDictionaryTypes(this Type type)
+    {
+        static bool IsDictionaryInterface(Type t)
+        {
+            if (!t.IsGenericType)
+                return false;
+
+            var definition = t.GetGenericTypeDefinition();
+            return definition == typeof(IDictionary<,>) || definition == typeof(IReadOnlyDictionary<,>);
+        }
+
+        var dictionaryType = IsDictionaryInterface(type)
+            ? type
+            : type.GetInterfaces().FirstOrDefault(IsDictionaryInterface);
+
+        return dictionaryType?.GetGenericArguments();
+    }
+
+    /// <summary>
+    ///     Get the element <see cref="Type" /> of an array or <see cref="IEnumerable{T}" />,
+    ///     falls back to <see cref="object" /> for non-generic collections.
+    /// </summary>
+    internal static Type GetEnumerableElementType(this Type type)
+    {
+        if (type.IsArray)
+            return type.GetElementType()!;
+
+        static bool IsEnumerableInterface(Type t)
+        {
+            return t.IsGenericType && t.GetGenericTypeDefinition() == typeof(IEnumerable<>);
+        }
+
+        var enumerableType = IsEnumerableInterface(type)
+            ? type
+            : type.GetInterfaces().FirstOrDefault(IsEnumerableInterface);
+
+        return enumerableType?.GetGenericArguments()[0] ?? typeof(object);
+    }
+
+    /// <summary>
+    ///     The given <paramref name="type" /> and every type it is composed of
+    ///     (nullable underlying type, array element and generic arguments).
+    /// </summary>
+    internal static IEnumerable<Type> GetComposingTypes(this Type type)
+    {
+        yield return type;
+
+        var nested = type.IsArray
+            ? new[] { type.GetElementType()! }
+            : type.IsGenericType
+                ? type.GetGenericArguments()
+                : Type.EmptyTypes;
+
+        foreach (var composingType in nested.SelectMany(GetComposingTypes))
+            yield return composingType;
     }
 
     /// <summary>

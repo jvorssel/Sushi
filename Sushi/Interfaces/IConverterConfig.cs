@@ -22,7 +22,7 @@ public interface IConverterConfig
     List<string> Headers { get; set; }
 
     /// <summary>
-    ///     If type mapping should throw an error when a type is unavailable or return "any".
+    ///     If type mapping should throw an error when a type is unavailable (true) or return "any" (false, default).
     /// </summary>
     bool Strict { get; }
 

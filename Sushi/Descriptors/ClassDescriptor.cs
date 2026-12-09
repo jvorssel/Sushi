@@ -1,4 +1,5 @@
 ﻿using System.Diagnostics;
+using Sushi.Extensions;
 using Sushi.Helpers;
 using Sushi.Interfaces;
 
@@ -22,8 +23,8 @@ public sealed class ClassDescriptor : ITypeDescriptor
     /// </summary>
     public string FullName => Type.FullName!;
 
-    public bool HasParameterlessCtor => Type.GetConstructor(Type.EmptyTypes) != null;
-    
+    public bool HasParameterlessCtor => Type.IsValueType || Type.GetConstructor(Type.EmptyTypes) != null;
+
     public bool IsApplicable { get; }
 
     public Dictionary<string, IPropertyDescriptor> Properties { get; } = new();
@@ -32,9 +33,15 @@ public sealed class ClassDescriptor : ITypeDescriptor
 
     public ClassDescriptor? Parent { get; set; }
 
+    /// <summary>
+    ///     The (possibly closed generic) base type that is converted as the <see cref="Parent" />,
+    ///     the first ancestor that is a script model. Ancestors in between are merged into this model.
+    /// </summary>
+    public Type? ParentType { get; }
+
     public HashSet<ClassDescriptor> Children { get; } = new();
 
-    public bool GenerateConstructor => Properties.Any(x => !x.Value.Readonly);
+    public bool GenerateConstructor => Properties.Any(x => x.Value is { Readonly: false, IsStatic: false });
 
     public ClassDescriptor(Type type)
     {
@@ -44,11 +51,30 @@ public sealed class ClassDescriptor : ITypeDescriptor
         if (!IsApplicable)
             return;
 
-        // Get the available properties in the given type
-        var properties = Type.GetPropertyDescriptors();
-        var fields = Type.GetFieldDescriptors();
+        // Members declared on base types that are not converted themselves are merged into this model.
+        var declaringTypes = new HashSet<Type> { type };
+        var baseType = type.BaseType;
+        while (baseType != null && baseType != typeof(object) && baseType != typeof(ValueType))
+        {
+            if (baseType.IsScriptModelType())
+            {
+                ParentType = baseType;
+                break;
+            }
+
+            declaringTypes.Add(baseType);
+            baseType = baseType.BaseType;
+        }
+
+        // A second instance is used to detect defaults that are generated at runtime.
+        var instance = Type.CreateInstance();
+        var control = instance == null ? null : Type.CreateInstance();
+
+        var properties = Type.GetPropertyDescriptors(declaringTypes, instance, control);
+        var fields = Type.GetFieldDescriptors(declaringTypes, instance, control);
         foreach (var descriptor in properties.Cast<IPropertyDescriptor>().Concat(fields))
-            Properties.Add(descriptor.Name, descriptor);
+            if (!Properties.ContainsKey(descriptor.Name))
+                Properties.Add(descriptor.Name, descriptor);
 
         if (!Type.IsGenericTypeDefinition)
             return;

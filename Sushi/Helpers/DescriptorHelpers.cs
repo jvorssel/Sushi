@@ -17,25 +17,59 @@ internal static class DescriptorHelpers
     /// </summary>
     public static ICollection<PropertyDescriptor> GetPropertyDescriptors(this Type @this)
     {
-        var descriptors = @this.GetPropertiesWithStaticValue()
-            .Where(x => !x.Key.GetCustomAttributes(typeof(IgnoreForScriptAttribute), true).Any())
-            .Select(x => new PropertyDescriptor(x.Key, x.Value))
-            .ToList();
+        var instance = @this.CreateInstance();
+        var control = instance == null ? null : @this.CreateInstance();
+        return @this.GetPropertyDescriptors(new HashSet<Type> { @this }, instance, control);
+    }
 
-        return descriptors;
+    /// <summary>
+    ///     Map the readable, non-indexer public instance properties declared on one of the
+    ///     <paramref name="declaringTypes" /> to <see cref="PropertyDescriptor" />s, reading the
+    ///     default values from <paramref name="instance" />.
+    /// </summary>
+    internal static ICollection<PropertyDescriptor> GetPropertyDescriptors(this Type @this,
+        ICollection<Type> declaringTypes, object? instance, object? control)
+    {
+        return @this.GetProperties(BindingFlags.Public | BindingFlags.Instance)
+            .Where(x => x.DeclaringType != null && declaringTypes.Contains(x.DeclaringType))
+            .Where(x => x.GetIndexParameters().Length == 0 && x.GetGetMethod() != null)
+            .Where(x => !Attribute.IsDefined(x, typeof(IgnoreForScriptAttribute), true))
+            .Select(x => new PropertyDescriptor(x, ReadDefaultValue(x, instance, control)))
+            .ToList();
     }
 
     /// <summary>
     ///     Iterate over every field of the given <see cref="Type" />
-    ///     and map them to <see cref="PropertyDescriptor" />s.
+    ///     and map them to <see cref="FieldDescriptor" />s.
     /// </summary>
     public static ICollection<FieldDescriptor> GetFieldDescriptors(this Type @this)
     {
-        var descriptors = @this.GetFields()
-            .Select(x => new FieldDescriptor(x))
-            .ToList();
+        var instance = @this.CreateInstance();
+        var control = instance == null ? null : @this.CreateInstance();
+        return @this.GetFieldDescriptors(new HashSet<Type> { @this }, instance, control);
+    }
 
-        return descriptors;
+    /// <summary>
+    ///     Map the public (static and instance) fields declared on one of the
+    ///     <paramref name="declaringTypes" /> to <see cref="FieldDescriptor" />s.
+    /// </summary>
+    internal static ICollection<FieldDescriptor> GetFieldDescriptors(this Type @this,
+        ICollection<Type> declaringTypes, object? instance, object? control)
+    {
+        return @this.GetFields(BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static |
+                               BindingFlags.FlattenHierarchy)
+            .Where(x => x.DeclaringType != null && declaringTypes.Contains(x.DeclaringType))
+            .Where(x => !Attribute.IsDefined(x, typeof(IgnoreForScriptAttribute), true))
+            .Select(x => new FieldDescriptor(x, ReadDefaultValue(x, instance, control)))
+            .ToList();
+    }
+
+    private static object? ReadDefaultValue(MemberInfo member, object? instance, object? control)
+    {
+        var value = member.TryGetValue(instance);
+        return control == null
+            ? value
+            : ReflectionExtensions.NormalizeRuntimeDefault(value, member.TryGetValue(control));
     }
 
     public static bool IsPropertyInherited(this ClassDescriptor model, string propertyName)
@@ -55,13 +89,28 @@ internal static class DescriptorHelpers
 
     public static bool IsApplicable(this ClassDescriptor descriptor)
     {
-        var type = descriptor.Type;
-        var hasScriptAttr = type.GetCustomAttributes(typeof(ConvertToScriptAttribute)).Any();
-        var isScriptModel = type.IsOrInheritsInterface<IScriptModel>();
-        var attrs = type.GetCustomAttributes(typeof(IgnoreForScriptAttribute), true);
-        if (attrs.Any() || !type.IsClass)
+        return descriptor.Type.IsScriptModelType();
+    }
+
+    /// <summary>
+    ///     If the given class or struct is marked with <see cref="ConvertToScriptAttribute" /> or implements
+    ///     <see cref="IScriptModel" />, and is not excluded with <see cref="IgnoreForScriptAttribute" />.
+    /// </summary>
+    internal static bool IsScriptModelType(this Type type)
+    {
+        var isClassOrStruct = type.IsClass || type is { IsValueType: true, IsEnum: false, IsPrimitive: false };
+        if (!isClassOrStruct || type.GetCustomAttributes(typeof(IgnoreForScriptAttribute), true).Any())
             return false;
 
-        return isScriptModel || hasScriptAttr;
+        return type.GetCustomAttributes(typeof(ConvertToScriptAttribute), true).Any() ||
+               type.IsOrInheritsInterface<IScriptModel>();
+    }
+
+    /// <summary>
+    ///     If the given enum is explicitly marked with <see cref="ConvertToScriptAttribute" />.
+    /// </summary>
+    internal static bool IsMarkedForScript(this Type type)
+    {
+        return type.GetCustomAttributes(typeof(ConvertToScriptAttribute), false).Any();
     }
 }
