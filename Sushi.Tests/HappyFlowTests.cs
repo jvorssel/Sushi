@@ -4,6 +4,7 @@ using System.Linq;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using Sushi.Configurations;
+using Sushi.Enum;
 using Sushi.TestModels;
 using Xunit;
 
@@ -119,5 +120,26 @@ public sealed class HappyFlowTests : TestBase
 
         // 3) The resulting script can be written to a file(stream).
         WriteToFile(script, GetFilePath("models.no-comments.ts"));
+    }
+
+    [Fact]
+    public void Typescript_Interfaces_CompileTest()
+    {
+        // Arrange
+        var assembly = typeof(PersonViewModel).Assembly;
+        var config = new DefaultConverterConfig
+        {
+            Strict = false,
+            OutputKind = ScriptOutputKind.Interface
+        };
+        var converter = new SushiConverter(assembly).UseDocumentation(XmlDocPath);
+
+        // Act
+        var script = converter.TypeScript(config).ToString();
+
+        // Assert
+        Assert.DoesNotContain("export class", script);
+        Assert.DoesNotContain("constructor(", script);
+        WriteToFile(script, GetFilePath("models.interfaces.ts"));
     }
 }

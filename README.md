@@ -50,6 +50,33 @@ The converter contains a collection of type- and enum-descriptors. These are use
 - Types without a script equivalent become `any`; set `DefaultConverterConfig.Strict = true` to throw instead.
 - Customize the output by overriding `DefaultTypeMap` / `DefaultValueMap` and assigning them to the config.
 
+## TypeScript interfaces
+For DTOs that only describe the shape of an API, emit `export interface` declarations instead of classes:
+
+```
+var config = new DefaultConverterConfig
+{
+    OutputKind = ScriptOutputKind.Interface, // default: ScriptOutputKind.Class
+    OptionalProperties = false               // true writes every member as "name?: type"
+};
+string result = converter.TypeScript(config).ToString();
+```
+
+```typescript
+export interface Customer extends Entity<number> {
+    name: string;
+    nickname: string | null;
+    readonly version: number;
+}
+```
+
+- Members have no default values and the interface has no constructor; `override` and `!` are not used.
+- Nullable members keep `| null`, readonly fields and get-only properties keep `readonly`.
+- Static members (including `const`) are left out, because an interface cannot declare them. Use class output if you need them.
+- Inheritance and generics work as with classes (`extends Entity<number>`), and JSDoc comments are kept.
+- Enums are emitted as `export enum`, the same as in class output.
+- `OutputKind` and `OptionalProperties` only apply to the TypeScript converter; the ECMAScript converters always emit classes.
+
 
 ## Helpers
 You can check if a type exists using: 

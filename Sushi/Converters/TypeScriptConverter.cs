@@ -2,6 +2,7 @@
 using System.Text;
 using Sushi.Descriptors;
 using Sushi.Documentation;
+using Sushi.Enum;
 using Sushi.Extensions;
 using Sushi.Helpers;
 using Sushi.Interfaces;
@@ -30,7 +31,29 @@ public sealed class TypeScriptConverter : ModelConverter
             yield return ToTypeScriptEnum(model);
 
         foreach (var model in descriptors)
-            yield return ToTypeScriptClass(model);
+            yield return Config.OutputKind == ScriptOutputKind.Interface
+                ? ToTypeScriptInterface(model)
+                : ToTypeScriptClass(model);
+    }
+
+    /// <summary>
+    ///     Write a member of a TypeScript interface: no default value, no definite-assignment
+    ///     assertion and no <c>override</c>. Static members are skipped because interfaces
+    ///     cannot declare them.
+    /// </summary>
+    internal void ConvertInterfaceProperty(StringBuilder builder, ClassDescriptor classDescriptor,
+        IPropertyDescriptor property)
+    {
+        var scriptType = ResolveScriptType(property.Type, string.Empty, property.IsNullable);
+        if (property.Type.IsGenericParameter && !classDescriptor.GenericParameterNames.Contains(scriptType))
+            throw new InvalidOperationException($"Generic parameter {scriptType} not resolved.");
+
+        var name = ApplyCasingStyle(property.Name);
+        var readonlyPrefix = property.Readonly ? "readonly " : string.Empty;
+        var optionalSuffix = Config.OptionalProperties ? "?" : string.Empty;
+
+        builder.AppendJsDoc(XmlDocument, property, Config.Indent, scriptType);
+        builder.Append($"{Config.Indent}{readonlyPrefix}{name}{optionalSuffix}: {scriptType};");
     }
 
     internal void ConvertProperty(StringBuilder builder, ClassDescriptor classDescriptor, IPropertyDescriptor property)
@@ -242,6 +265,30 @@ public sealed class TypeScriptConverter : ModelConverter
         // Add constructor if available
         if (model.GenerateConstructor)
             builder.AppendLine(CreateConstructorDeclaration(className, model));
+
+        builder.AppendLine("}");
+        return builder.ToString();
+    }
+
+    private string ToTypeScriptInterface(ClassDescriptor model)
+    {
+        var interfaceName = FormatClassName(model);
+        var properties = model.GetProperties()
+            .Where(x => !x.IsStatic)
+            .ToList();
+        var parentInterface = model.Parent == null
+            ? string.Empty
+            : $" extends {(model.ParentType != null ? ResolveScriptType(model.ParentType) : model.Parent.Name)}";
+
+        var builder = new StringBuilder();
+        builder.AppendJsDoc(XmlDocument, model);
+        builder.AppendLine($"export interface {interfaceName}{parentInterface} {{");
+
+        foreach (var prop in properties)
+        {
+            ConvertInterfaceProperty(builder, model, prop);
+            builder.AppendLine();
+        }
 
         builder.AppendLine("}");
         return builder.ToString();
