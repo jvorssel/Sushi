@@ -20,7 +20,7 @@
         <IsPackable>true</IsPackable>
         <PackageId>SushiScriptCore</PackageId>
         <Title>Sushi Script Core</Title>
-        <Version>2.0.0</Version>
+        <Version>2.0.1</Version>
         <Description>Converts .NET classes, structs and enums marked with [ConvertToScript] to TypeScript classes or interfaces and ECMAScript 5/6 classes, with JSDoc from the MSBuild XML documentation file.</Description>
         <PackageProjectUrl>https://github.com/jvorssel/Sushi</PackageProjectUrl>
         <PackageLicenseExpression>MIT</PackageLicenseExpression>
