@@ -1,0 +1,16 @@
+<Project>
+
+    <!-- Settings shared by every project in the solution. -->
+    <PropertyGroup>
+        <Authors>Jeroen Vorsselman</Authors>
+        <Company>Jeroen Vorsselman</Company>
+        <Copyright>Copyright (c) 2018-2026 Jeroen Vorsselman</Copyright>
+        <Nullable>enable</Nullable>
+        <Deterministic>true</Deterministic>
+        <RepositoryUrl>https://github.com/jvorssel/Sushi</RepositoryUrl>
+        <RepositoryType>git</RepositoryType>
+        <!-- Only projects that opt in are packed. -->
+        <IsPackable>false</IsPackable>
+    </PropertyGroup>
+
+</Project>
