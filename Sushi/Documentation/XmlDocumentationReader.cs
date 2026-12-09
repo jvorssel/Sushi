@@ -22,7 +22,7 @@ public sealed class XmlDocumentationReader
 
     public List<XmlSummaryDescriptor> Members { get; private set; } = new();
 
-    public static readonly Regex RemoveMethodArgs = new("^([a-zA-Z0-9.]*)");
+    public static readonly Regex RemoveMethodArgs = new("^([a-zA-Z0-9_.`]*)");
 
     public XmlDocumentationReader(string path)
     {
@@ -117,6 +117,20 @@ public sealed class XmlDocumentationReader
     }
 
     /// <summary>
+    ///     Find the property / field documentation by the full name of the declaring type,
+    ///     so types with the same name in different namespaces do not collide.
+    /// </summary>
+    private XmlSummaryDescriptor? FindMemberDocumentation(Type declaringType, string memberName)
+    {
+        var typeName = declaringType.ToXmlDocTypeName();
+        return Members.FirstOrDefault(x =>
+            x.FieldType is ReferenceType.Property or ReferenceType.Field &&
+            x.Name == memberName &&
+            (string.IsNullOrEmpty(x.Namespace) ? x.DeclaringTypeName : $"{x.Namespace}.{x.DeclaringTypeName}") ==
+            typeName);
+    }
+
+    /// <summary>
     ///     Try to resolve the <see cref="XmlSummaryDescriptor" /> for the selected <paramref name="property" />.
     /// </summary>
     public XmlSummaryDescriptor? GetDocumentationForProperty<T>(T instance, Expression<Func<T, object>> property)
@@ -136,8 +150,7 @@ public sealed class XmlDocumentationReader
         if (descriptor?.ClassType == null)
             throw new ArgumentNullException(nameof(descriptor));
 
-        var members = Members.Where(x => x.DeclaringTypeName == descriptor.ClassType.Name);
-        var doc = members.SingleOrDefault(x => x.Name == descriptor.Name);
+        var doc = FindMemberDocumentation(descriptor.ClassType, descriptor.Name);
         if (!doc?.IsInherited ?? true)
             return doc;
 
@@ -148,8 +161,7 @@ public sealed class XmlDocumentationReader
         if (inheritedProperty == null)
             return doc;
 
-        var inheritedSummary = Members.SingleOrDefault(x =>
-            x.DeclaringTypeName == inheritedProperty.DeclaringType!.Name && x.Name == inheritedProperty.Name);
+        var inheritedSummary = FindMemberDocumentation(inheritedProperty.DeclaringType!, inheritedProperty.Name);
         return inheritedSummary == null ? doc : doc.UseInheritedSummary(inheritedSummary.Summary, inheritedProperty.DeclaringType!);
     }
 }

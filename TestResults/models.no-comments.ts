@@ -16,7 +16,7 @@ export class ConstrainedGeneric<T> {
 }
 
 export class ConstValues {
-    static readonly static: string = "Static";
+    static static: string = "Static";
     static readonly first: string = "First";
     static readonly last: string = "Last";
 
@@ -87,20 +87,21 @@ export class InheritedViewModel extends BaseViewModel {
 }
 
 export class NullablePropertiesViewModel extends ViewModel {
-    value2: string | null = null;
     override guid: string = "00000000-0000-0000-0000-000000000000";
-    static value: string | null = null;
+    value2: string | null = null;
+    value: string | null = null;
 
     constructor(value: Partial<NullablePropertiesViewModel> = {}) {
         super(value);
 
-        if (value.value2 !== undefined) this.value2 = value.value2;
         if (value.guid !== undefined) this.guid = value.guid;
+        if (value.value2 !== undefined) this.value2 = value.value2;
+        if (value.value !== undefined) this.value = value.value;
     }
 }
 
 export class PersonViewModel extends ViewModel {
-    identifier: string = "334d1004-0dfb-4470-90e4-e531462a86cd";
+    identifier: string = "00000000-0000-0000-0000-000000000000";
     name: string | null = null;
     surname: string | null = null;
     gender: Gender | number = 1;
@@ -135,7 +136,7 @@ export class SchoolViewModel extends ViewModel {
     zipCode: string | null = null;
     houseNumber: number = 0;
     houseNumberAddition: string | null = null;
-    averageGrade: number = 2.6666666666666;
+    averageGrade: number = 2.6666666666666666666666666667;
     students: Array<StudentViewModel> = [];
     timmy: StudentViewModel = new StudentViewModel();
 
@@ -158,12 +159,12 @@ export class SchoolViewModel extends ViewModel {
 export class TypeModel extends ViewModel {
     nullableBool: boolean | null = null;
     nullableString: string | null = null;
-    override guid: string = "a8f3534a-53a1-4857-9fef-fef5c0c73465";
+    override guid: string = "00000000-0000-0000-0000-000000000000";
     date: string = (new Date()).toISOString();
     student: StudentViewModel = new StudentViewModel();
     students: Array<StudentViewModel> = [];
     studentPerClass: { [key: string]: Array<StudentViewModel> } = {};
-    static readonly readonlyString: string = "readonly";
+    readonly readonlyString: string = "readonly";
 
     constructor(value: Partial<TypeModel> = {}) {
         super(value);

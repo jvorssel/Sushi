@@ -18,7 +18,7 @@ public sealed class PropertyDescriptor : IPropertyDescriptor
     public bool Readonly => !_property?.CanWrite ?? false;
     
     /// <inheritdoc />
-    public bool IsStatic => _property?.GetGetMethod().IsStatic ?? false;
+    public bool IsStatic => _property?.GetGetMethod()?.IsStatic ?? false;
 
     /// <inheritdoc />
     public bool IsNullable => Type.IsNullable() || (Type == typeof(string) && DefaultValue == null);

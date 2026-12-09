@@ -1,4 +1,5 @@
 /**
+ * Another Generic class with a constraint.
  * Sushi.TestModels.ConstrainedGeneric`1
  * @template {any} T
  */
@@ -26,6 +27,7 @@ function ConstValues(obj) {
 }
 
 /**
+ * Another Generic class for a collection and a total amount of available entries.
  * Sushi.TestModels.GenericComplexStandalone`2
  * @template {any} TFirst
  * @template {any} TSecond
@@ -41,6 +43,7 @@ function GenericComplexStandalone(obj) {
 }
 
 /**
+ * A Generic class for a collection and a total amount of available entries.
  * Sushi.TestModels.GenericStandalone`1
  * @template {any} TEntry
  */
@@ -115,8 +118,8 @@ function NullablePropertiesViewModel(obj) {
     if (!(value instanceof Object)) 
         value = {};
 
-    this.value2 = value.value2;
     this.guid = value.guid;
+    this.value2 = value.value2;
     this.value = value.value;
 }
 

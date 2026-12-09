@@ -12,5 +12,7 @@ public class DefaultConverterConfig : IConverterConfig
 
     public IDefaultValueMap DefaultValueMap { get; set; } = new DefaultValueMap();
     public ITypeMap TypeMap { get; set; } = new DefaultTypeMap();
-    public bool Strict { get; set; } = true;
+    public bool Strict { get; set; }
+    public ScriptOutputKind OutputKind { get; set; } = ScriptOutputKind.Class;
+    public bool OptionalProperties { get; set; }
 }

@@ -23,17 +23,61 @@ public sealed class SushiConverter : IConvertModels
     /// </summary>
     public SushiConverter(ICollection<Type> types)
     {
-        Models = types
+        // Closed generic types are described by their generic definition.
+        var descriptors = types
+            .Where(x => !x.IsEnum)
+            .Select(x => x.GetModelType())
+            .Distinct()
             .Select(x => new ClassDescriptor(x))
             .Where(x => x.IsApplicable)
+            .ToList();
+
+        // Include script-model base types that were not given explicitly.
+        var described = new HashSet<Type>(descriptors.Select(x => x.Type));
+        for (var i = 0; i < descriptors.Count; i++)
+        {
+            var parentType = descriptors[i].ParentType?.GetModelType();
+            if (parentType != null && described.Add(parentType))
+                descriptors.Add(new ClassDescriptor(parentType));
+        }
+
+        Models = descriptors
             .BuildTree()
             .Flatten()
             .ToHashSet();
 
+        // Enums are converted when marked, or when one of the models uses them.
+        var referencedTypes = new HashSet<Type>(Models
+            .SelectMany(x => x.Properties.Values.Select(p => p.Type).Concat(new[] { x.ParentType }))
+            .Where(x => x != null)
+            .SelectMany(x => x!.GetComposingTypes())
+            .Select(x => Nullable.GetUnderlyingType(x) ?? x));
+
         EnumModels = types
-            .Where(x => x.IsEnum)
+            .Where(x => x.IsEnum && (x.IsMarkedForScript() || referencedTypes.Contains(x)))
+            .Distinct()
             .Select(x => new EnumDescriptor(x))
             .ToHashSet();
+
+        EnsureUniqueNames();
+    }
+
+    /// <summary>
+    ///     Script types are exported by name, so two types with the same name would collide in the output.
+    /// </summary>
+    private void EnsureUniqueNames()
+    {
+        var duplicates = Models.Select(x => (x.Name, x.Type))
+            .Concat(EnumModels.Select(x => (x.Name, x.Type)))
+            .GroupBy(x => x.Name)
+            .Where(x => x.Count() > 1)
+            .Select(x => $"'{x.Key}' ({string.Join(", ", x.Select(t => t.Type.FullName))})")
+            .ToList();
+
+        if (duplicates.Any())
+            throw new InvalidOperationException(
+                $"Multiple types would be converted to the same script name: {string.Join("; ", duplicates)}. " +
+                $"Rename one of them or exclude it with [{nameof(Attributes.IgnoreForScriptAttribute)}].");
     }
 
     /// <summary>

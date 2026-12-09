@@ -249,7 +249,8 @@ public abstract class TypeScriptConverterTests
             var value = converter.ResolveDefaultValue(prop);
 
             // Assert
-            Assert.Equal("2.6666666666666666666666666667".Substring(0, 15), value);
+            // The full value is written; it used to be truncated to 15 characters.
+            Assert.Equal("2.6666666666666666666666666667", value);
         }
 
         [Fact]

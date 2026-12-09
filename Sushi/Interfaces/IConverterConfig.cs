@@ -22,7 +22,7 @@ public interface IConverterConfig
     List<string> Headers { get; set; }
 
     /// <summary>
-    ///     If type mapping should throw an error when a type is unavailable or return "any".
+    ///     If type mapping should throw an error when a type is unavailable (true) or return "any" (false, default).
     /// </summary>
     bool Strict { get; }
 
@@ -35,4 +35,16 @@ public interface IConverterConfig
     ///     Resolve the type name.
     /// </summary>
     ITypeMap TypeMap { get; }
+
+    /// <summary>
+    ///     Emit TypeScript classes (default) or interfaces that only describe the model shape.
+    ///     Ignored by the ECMAScript converters, which always emit classes.
+    /// </summary>
+    ScriptOutputKind OutputKind { get; }
+
+    /// <summary>
+    ///     When <see cref="OutputKind" /> is <see cref="ScriptOutputKind.Interface" />,
+    ///     mark every member as optional (<c>name?: type</c>). Ignored for classes.
+    /// </summary>
+    bool OptionalProperties { get; }
 }

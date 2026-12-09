@@ -13,11 +13,15 @@ public sealed class FieldDescriptor : IPropertyDescriptor
     /// <inheritdoc />
     public string Name => _field.Name;
 
-    /// <inheritdoc />
-    public bool Readonly => true;
+    /// <summary>
+    ///     A <c>const</c> or <c>readonly</c> field.
+    /// </summary>
+    public bool Readonly => _field.IsInitOnly || _field.IsLiteral;
 
-    /// <inheritdoc />
-    public bool IsStatic => true;
+    /// <summary>
+    ///     A <c>static</c> or <c>const</c> field.
+    /// </summary>
+    public bool IsStatic => _field.IsStatic;
 
     /// <inheritdoc />
     public Type Type => IsNullable ? Nullable.GetUnderlyingType(_field.FieldType)  ?? _field.FieldType : _field.FieldType;
@@ -30,21 +34,27 @@ public sealed class FieldDescriptor : IPropertyDescriptor
 
     public bool IsNullable => _field.FieldType.IsNullable() || (_field.FieldType == typeof(string) && DefaultValue == null);
 
-    /// <inheritdoc />
-    public bool IsOverridden => _field.DeclaringType.IsPropertyHidingBaseClassProperty(Name);
+    /// <summary>
+    ///     If a base type declares a public field or property with the same name.
+    /// </summary>
+    public bool IsOverridden
+    {
+        get
+        {
+            const BindingFlags flags = BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static;
+            var baseType = _field.DeclaringType?.BaseType;
+            return baseType != null && (baseType.GetField(Name, flags) != null || baseType.GetProperty(Name, flags) != null);
+        }
+    }
 
     public FieldDescriptor(FieldInfo fieldInfo)
+        : this(fieldInfo, fieldInfo.TryGetValue(fieldInfo.IsStatic ? null : fieldInfo.DeclaringType?.CreateInstance()))
+    {
+    }
+
+    internal FieldDescriptor(FieldInfo fieldInfo, object? defaultValue)
     {
         _field = fieldInfo;
-        
-        try
-        {
-            var instance = _field.DeclaringType?.CreateInstance();
-            DefaultValue = fieldInfo.GetValue(instance);
-        }
-        catch (Exception)
-        {
-            DefaultValue = null;
-        }
+        DefaultValue = defaultValue;
     }
 }

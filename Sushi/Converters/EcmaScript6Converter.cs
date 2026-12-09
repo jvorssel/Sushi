@@ -71,7 +71,7 @@ public sealed class EcmaScript6Converter : ModelConverter
         builder.AppendLine(propertyDeclaration);
         builder.AppendLine(constructorDeclaration);
         builder.AppendLine(i + "static mapFrom(obj) {");
-        builder.AppendLine(i + i + "return Object.assign(new {model.Name}(), obj);");
+        builder.AppendLine(i + i + $"return Object.assign(new {model.Name}(), obj);");
         builder.AppendLine(i + "}");
         builder.AppendLine("}");
 
