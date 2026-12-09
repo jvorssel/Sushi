@@ -1,18 +1,24 @@
-.vs/**
-packages/**
-.idea/**
-_ReSharper/**
-_ReSharper.Caches/**
-*/bin/**
-*/obj/**
+# Build output
+bin/
+obj/
+artifacts/
+packages/
+*.nupkg
+*.snupkg
+
+# IDE and tool state
+.vs/
+.idea/
+*.user
+*.suo
 *.DotSettings.user
+_ReSharper*/
 
+# Test runs and coverage (the generated samples in TestResults/*.ts|js are tracked)
+TestResults/**/*.trx
+TestResults/**/coverage.cobertura.xml
+TestResults/*/
+coverage/
 
-ModelConverter.Tests/bin/*
-ModelConverter.Tests/obj/*
-ModelConverter.Tests/Converted/*
-
-Common.Utility/bin/*
-Common.Utility/obj/*
-
-TestResults/node_modules/*
+# TypeScript type-checking of the samples
+node_modules/

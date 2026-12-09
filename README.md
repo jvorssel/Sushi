@@ -1,28 +1,25 @@
--# SushiScript Library for converting .NET classes to script language classes.
+# Sushi: convert .NET classes to TypeScript and JavaScript
 
-**Currently supports**
+[![NuGet](https://img.shields.io/nuget/v/SushiScriptCore.svg)](https://www.nuget.org/packages/SushiScriptCore)
 
-- **[TypeScript](https://github.com/jvorssel/Sushi/tree/master/TestResults)**
-- **[ECMAScript 5](https://github.com/jvorssel/Sushi/tree/master/TestResults)** 
-- **[ECMAScript 6](https://github.com/jvorssel/Sushi/tree/master/TestResults)**
+**Currently supports** ([sample output](https://github.com/jvorssel/Sushi/tree/master/TestResults))
 
+- **TypeScript** classes or interfaces
+- **ECMAScript 5**
+- **ECMAScript 6**
 
 **Author**
 
-Jeroen Vorsselman @ 2024
-
-**[GitHub](https://github.com/jvorssel)**
-
-**[NuGet](https://www.nuget.org/packages/SushiScriptCore/1.0.0)**
+Jeroen Vorsselman, **[GitHub](https://github.com/jvorssel)**
 
 ---
 
 ## Features
-- Converts .NET classes to script languages (typescript / ECMAScript)
+- Converts .NET classes, structs and enums to script languages (TypeScript / ECMAScript)
 - Compiled using **[.NET Standard 2.0](https://learn.microsoft.com/en-us/dotnet/standard/net-standard?tabs=net-standard-2-0)**
 - Supports native types, type inheritance, generics and enum types
 - Adds documentation using the generated MS build XML file
-- 95% Code coverage
+- Covered by unit tests; the generated sample output in `TestResults/` type-checks with `tsc --strict`
 ---
 ## About
 ``` 

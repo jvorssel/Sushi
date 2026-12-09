@@ -100,7 +100,7 @@ public sealed class XmlDocumentationReader
         var typeMembers = Members.Where(x => x.FieldType == ReferenceType.Type);
         var doc = typeMembers.SingleOrDefault(x => x.IsSameType(type));
 
-        if (!doc?.IsInherited ?? true)
+        if (doc is not { IsInherited: true })
             return doc;
 
         var interfaces = type.GetInterfaces();
@@ -151,7 +151,7 @@ public sealed class XmlDocumentationReader
             throw new ArgumentNullException(nameof(descriptor));
 
         var doc = FindMemberDocumentation(descriptor.ClassType, descriptor.Name);
-        if (!doc?.IsInherited ?? true)
+        if (doc is not { IsInherited: true })
             return doc;
 
         var inheritedProperty = descriptor.ClassType.GetInterfaces()

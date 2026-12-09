@@ -1,38 +1,48 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
     <PropertyGroup>
+        <!-- Keep the library on .NET Standard 2.0 (see CLAUDE.md). -->
         <TargetFramework>netstandard2.0</TargetFramework>
         <ImplicitUsings>enable</ImplicitUsings>
-        <Nullable>enable</Nullable>
+        <LangVersion>10</LangVersion>
         <AssemblyName>Sushi</AssemblyName>
         <RootNamespace>Sushi</RootNamespace>
-        <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
+        <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+        <!-- Ship the XML docs so consumers get IntelliSense. Not every public member is documented yet. -->
+        <GenerateDocumentationFile>true</GenerateDocumentationFile>
+        <NoWarn>$(NoWarn);CS1591</NoWarn>
+    </PropertyGroup>
+
+    <PropertyGroup Label="Package">
+        <IsPackable>true</IsPackable>
         <PackageId>SushiScriptCore</PackageId>
         <Title>Sushi Script Core</Title>
-        <Authors>Jeroen Vorsselman</Authors>
-        <Description>Library for converting .NET classes to script classes.</Description>
-        <Copyright>MIT</Copyright>
+        <Version>2.0.0</Version>
+        <Description>Converts .NET classes, structs and enums marked with [ConvertToScript] to TypeScript classes or interfaces and ECMAScript 5/6 classes, with JSDoc from the MSBuild XML documentation file.</Description>
         <PackageProjectUrl>https://github.com/jvorssel/Sushi</PackageProjectUrl>
-        <PackageLicenseUrl>https://raw.githubusercontent.com/jvorssel/Sushi/master/LICENSE</PackageLicenseUrl>
-        <RepositoryUrl>https://github.com/jvorssel/Sushi</RepositoryUrl>
-        <RepositoryType>Public</RepositoryType>
-        <PackageTags>.net core framework standard typescript javascript script java c# ecmascript ecma compiler converter transformer mapper reflection class struct interface generics abstraction support awesome sushi tasty object property key value quick synchronous  generation compilation generator model intellisense visual studio customizable custom unit-test</PackageTags>
-        <PackageReleaseNotes>Reworked default value and script type mapping.</PackageReleaseNotes>
-        <PackageRequireLicenseAcceptance>true</PackageRequireLicenseAcceptance>
-        <Version>1.0.2</Version>
-        <PackageVersion>1.5.2</PackageVersion>
+        <PackageLicenseExpression>MIT</PackageLicenseExpression>
         <PackageIcon>logo.png</PackageIcon>
-        <LangVersion>10</LangVersion>
+        <PackageReadmeFile>README.md</PackageReadmeFile>
+        <PackageTags>typescript javascript ecmascript codegen code-generation converter dto model reflection jsdoc</PackageTags>
+        <PackageReleaseNotes>
+2.0.0
+- New: TypeScript interface output (DefaultConverterConfig.OutputKind = ScriptOutputKind.Interface, optional members via OptionalProperties).
+- New: structs, unmarked and closed generic base classes (extends Base&lt;number&gt;), IReadOnlyDictionary and other dictionary types, nullable enums.
+- Fixed: string escaping, numeric precision and overflow, long/byte enums, field static/readonly semantics, [IgnoreForScript] on fields, get-only property defaults, invalid ES6 mapFrom, XML docs for generic and nested types.
+- Output is deterministic: runtime defaults such as Guid.NewGuid() and DateTime.Now are no longer baked in.
+- Breaking: EnumDescriptor.Values is Dictionary&lt;string, long&gt;; IConverterConfig has new members (OutputKind, OptionalProperties); Strict now works and defaults to false; only marked or used enums are converted; duplicate script names throw.
+        </PackageReleaseNotes>
+        <!-- Symbols and Source Link (included in the .NET 8+ SDK) for debugging into the package. -->
+        <IncludeSymbols>true</IncludeSymbols>
+        <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+        <PublishRepositoryUrl>true</PublishRepositoryUrl>
+        <EmbedUntrackedSources>true</EmbedUntrackedSources>
     </PropertyGroup>
 
     <ItemGroup>
-      <None Include="..\logo.png">
-        <Pack>True</Pack>
-        <PackagePath></PackagePath>
-        <Link>logo.png</Link>
-      </None>
+        <None Include="..\logo.png" Pack="true" PackagePath="\" Link="logo.png" />
+        <None Include="..\README.md" Pack="true" PackagePath="\" Link="README.md" />
     </ItemGroup>
-
 
     <ItemGroup>
         <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleToAttribute">

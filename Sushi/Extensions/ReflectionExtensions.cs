@@ -79,7 +79,7 @@ internal static class ReflectionExtensions
     }
 
     /// <summary>
-    ///     Read the value of the given <paramref name="property" /> or field from the <paramref name="instance" />,
+    ///     Read the value of the given property or field <paramref name="member" /> from the <paramref name="instance" />,
     ///     returns <c>null</c> when there is no instance or the getter throws.
     /// </summary>
     internal static object? TryGetValue(this MemberInfo member, object? instance)

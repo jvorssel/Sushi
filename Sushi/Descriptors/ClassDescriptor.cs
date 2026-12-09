@@ -134,4 +134,17 @@ public sealed class ClassDescriptor : ITypeDescriptor
     {
         return !(m1 == m2);
     }
+
+    /// <summary>
+    ///     Descriptors are equal when they describe the same <see cref="Type" />, consistent with <c>==</c>.
+    /// </summary>
+    public override bool Equals(object? obj)
+    {
+        return obj is ClassDescriptor other && Type == other.Type;
+    }
+
+    public override int GetHashCode()
+    {
+        return Type.GetHashCode();
+    }
 }

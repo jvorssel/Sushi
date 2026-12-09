@@ -49,7 +49,7 @@ public abstract class ModelConverter : IConvertModels
     protected abstract IEnumerable<string> ConvertToScript(IEnumerable<ClassDescriptor> descriptors);
 
     /// <summary>
-    ///     Apply the chosen <see cref="CasingStyle" /> to the given <paramref name="value" />.
+    ///     Apply the chosen <see cref="IConverterConfig.CasingStyle" /> to the given <paramref name="value" />.
     /// </summary>
     public string ApplyCasingStyle(string value)
     {

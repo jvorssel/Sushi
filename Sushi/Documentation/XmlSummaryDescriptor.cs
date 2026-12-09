@@ -39,7 +39,7 @@ public sealed class XmlSummaryDescriptor
 
     // FIELDS
     public bool IsInherited { get; }
-    public Type InheritedFrom { get; private set; }
+    public Type? InheritedFrom { get; private set; }
     public string Summary { get; private set; }
 
     public XmlSummaryDescriptor(string name, ReferenceType field, Dictionary<string, string> values)
@@ -107,6 +107,19 @@ public sealed class XmlSummaryDescriptor
     public static bool operator !=(XmlSummaryDescriptor? ms, Type? type)
     {
         return !(ms == type);
+    }
+
+    /// <summary>
+    ///     Reference equality; the <c>==</c> operator above only compares a descriptor with a <see cref="Type" />.
+    /// </summary>
+    public override bool Equals(object? obj)
+    {
+        return ReferenceEquals(this, obj);
+    }
+
+    public override int GetHashCode()
+    {
+        return System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(this);
     }
 
     public bool IsEqualTo(XmlSummaryDescriptor other)
