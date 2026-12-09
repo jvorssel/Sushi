@@ -11,6 +11,9 @@
         <!-- Ship the XML docs so consumers get IntelliSense. Not every public member is documented yet. -->
         <GenerateDocumentationFile>true</GenerateDocumentationFile>
         <NoWarn>$(NoWarn);CS1591</NoWarn>
+        <Copyright>Copyright (c) 2018-2026 MIT</Copyright>
+        <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
+        <PackageLicenseUrl></PackageLicenseUrl>
     </PropertyGroup>
 
     <PropertyGroup Label="Package">
@@ -21,7 +24,6 @@
         <Description>Converts .NET classes, structs and enums marked with [ConvertToScript] to TypeScript classes or interfaces and ECMAScript 5/6 classes, with JSDoc from the MSBuild XML documentation file.</Description>
         <PackageProjectUrl>https://github.com/jvorssel/Sushi</PackageProjectUrl>
         <PackageLicenseExpression>MIT</PackageLicenseExpression>
-        <PackageIcon>logo.png</PackageIcon>
         <PackageReadmeFile>README.md</PackageReadmeFile>
         <PackageTags>typescript javascript ecmascript codegen code-generation converter dto model reflection jsdoc</PackageTags>
         <PackageReleaseNotes>
